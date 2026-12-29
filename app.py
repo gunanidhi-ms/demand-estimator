@@ -16,7 +16,7 @@ with st.sidebar:
     st.caption("Trust in each signal")
     weights = {"volume": st.slider("Keyword volume", 0.1, 1.0, 0.85),
                "autocomplete": st.slider("Autocomplete", 0.0, 1.0, 0.15)}
-    st.caption("India platform split")
+    st.caption("Assumed India platform split")
     shares = {n: st.number_input(n, 0.0, 1.0, v, 0.01) for n, v in E.SHARES}
 
 text = st.text_area("Questions, one per line", height=130, value=

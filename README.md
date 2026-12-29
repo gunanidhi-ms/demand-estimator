@@ -1,6 +1,6 @@
 # AI Question Demand Estimator (India)
 
-Estimates the relative monthly demand—and order-of-magnitude prompt split across **ChatGPT**, **Gemini**, and **Perplexity**—for any set of questions in India using public search signals, question-feature AI propensity, and Monte Carlo simulation.
+Estimates the relative monthly demand—and order-of-magnitude prompt split across **ChatGPT**, **Gemini**, and **Perplexity**—for any set of questions in India using public search signals, stated assumptions, and Monte Carlo simulation.
 
 ## Setup & Usage
 
@@ -26,22 +26,26 @@ python -m unittest -v
 
 1. **Phrase Clustering & Hinglish Expansion:** Turns each question into search phrases—including natural Hinglish forms (`konsa ... lena chahiye`, `... ke liye best ...`) for non-comparison questions and bidirectional `A vs B` / `B vs A` forms for comparisons—while deduplicating normalized phrases so identical variants are never counted twice.
 2. **Coverage-Weighted Public Signals:** Measures search demand using the **mean of the top 3 phrases** per question across Google Keyword Planner volumes (`0.85` weight) and Google India autocomplete (`0.15` weight), automatically down-weighting missing data.
-3. **Adaptive Feature Propensity:** Multiplies search signal by an AI propensity score built from question features (`base + advice + personal + comparison + constraint`) to reflect how likely a query is to be asked to conversational AI rather than traditional web search.
+3. **Adaptive Feature Propensity:** Multiplies search signal by an assumed AI propensity score built from question features (`base + advice + personal + comparison + constraint`) to reflect how likely a query is to be asked to conversational AI rather than traditional web search.
 4. **Uncertainty Simulation:** Perturbs rubric and signal weights by `±50%` and adds coverage-dependent lognormal noise (`σ = 0.2` High confidence, `σ = 0.6` Low confidence) across 1,000 runs to report **Demand index** (top = 100), **Low–High (P10–P90)** range, **Ranks first (%)**, and **Confidence**.
 
 ---
 
-## Calibrated India Assumptions
+## Assumptions & Judgement
 
-| Parameter | Value | Basis |
+Rubric values, signal weights, and platform shares are **judgement-based assumptions, not measured data**. No public source reports prompt-to-search ratios by question type or exact India prompt shares across chatbots, which is why the model varies every rubric and signal weight by `±50%` across 1,000 runs.
+
+*(Directional context: CII–BCG reports that 32% of urban online Indian shoppers use AI for at least half their purchases and 43% trust AI tools generally as an objective source of information, indicating meaningful Indian consumer adoption—but those figures do not measure category-specific propensity or produce the numbers below.)*
+
+| Parameter | Assumed Value | Judgement Rationale |
 | :--- | :---: | :--- |
-| `base` | `0.04` | SparkToro/Datos (2025–26): commercial share in GenAI prompts (~7%) vs Google Search (~14–15%) on ~15–20% overall prompt-to-search volume. |
-| `advice` | `+0.06` | BCG–CII India GenAI study: 43% of Indian shoppers trust AI for recommendations; 71% discover unconsidered brands via AI advice. |
-| `personal` | `+0.12` | BCG & Bain (*How India Shops Online*): 32–33% of urban Indian online shoppers (1.7× global avg) use AI for personal/health fit (e.g., back pain). |
-| `comparison` | `+0.09` | Bain (2025–26): head-to-head brand pros/cons synthesis (*Wakefit vs Sleepwell*) is a core zero-click LLM use case. |
-| `constraint` | `+0.08` | Price-capped multi-criteria prompts (*under ₹20,000*) favor conversational shortlisting, balanced against marketplace price filters. |
-| Signal weights | `0.85 / 0.15` | Keyword volume (`0.85`) vs Autocomplete (`0.15`), preventing autocomplete saturation (`1.0` across 700–27,000/mo terms) from compressing rank gaps. |
-| Platform split | `58 / 30 / 12%` | **ChatGPT `0.58`**, **Gemini `0.30`**, **Perplexity `0.12`** — Similarweb direct GenAI traffic adjusted for India Android/Jio Gemini distribution and Airtel–Perplexity Pro adoption. |
+| `base` | `0.04` | Assumed baseline (4 AI prompts per 100 Google searches) for an unmodified query, reflecting that generic head terms remain mostly navigational or transactional on traditional search and marketplaces. |
+| `advice` | `+0.06` | Open-ended recommendation phrasing (*which / should / best*) invites a synthesized shortlist rather than scanning multiple web links. |
+| `personal` | `+0.12` | Largest assumed uplift: personal needs or symptoms (e.g., *back pain*, first-person context) are poorly served by generic product listings and fit conversational Q&A better than standard search. |
+| `comparison` | `+0.09` | Head-to-head brand questions (*Wakefit vs Sleepwell*) ask for a single pros-and-cons synthesis rather than visiting competing brand sites; set above `+0.05` because *"Is A better than B?"* does not trigger `advice`. |
+| `constraint` | `+0.08` | Budget/price caps (*under ₹20,000*) add multi-criteria filtering suited to chat prompts, moderated slightly because e-commerce price sliders still handle simple budget filtering. |
+| Signal weights | `0.85 / 0.15` | Higher trust in Keyword Planner volume (`0.85`) than Autocomplete (`0.15`), since live India autocomplete saturates at `1.0` across terms spanning `720` to `27,100` monthly searches. |
+| Platform split | `58 / 30 / 12%` | Assumed India prompt split (**ChatGPT `0.58`**, **Gemini `0.30`**, **Perplexity `0.12`**): assumes ChatGPT holds a reduced majority of direct chatbot prompts, Gemini captures roughly a third via Android/Google reach, and Perplexity holds a smaller share aided in India by telecom bundling. Public referral trackers (e.g., StatCounter) only count outbound link clicks, not prompts. |
 
 ---
 
@@ -60,6 +64,6 @@ python -m unittest -v
 
 ## Limitations (What's Left Out)
 
-- **Template & Hinglish limits:** Generated phrases come from rule templates and should be reviewed for new categories. Numeric Hinglish budget queries score near zero on Google Search even though Indian users ask Hinglish voice/chat prompts natively in ChatGPT and Gemini.
+- **Template & Hinglish limits:** Generated phrases come from simple templates and should be reviewed and edited for new topics. Numeric Hinglish budget queries score near zero on Google Search even though Indian users may ask Hinglish voice/chat prompts directly inside ChatGPT and Gemini.
 - **No Google Trends seasonality:** Static monthly keyword volumes do not capture festive sales (Diwali, Amazon/Flipkart events), wedding seasons, or short-term brand spikes.
-- **No primary survey calibration:** Propensity multipliers and platform shares are secondary-research priors rather than direct shopper-survey measurements, and estimates cover standalone AI platforms (excluding passive Google AI Overviews and marketplace shopping bots).
+- **No survey calibration:** Rubric values, signal weights, and platform shares are assumptions based on judgement rather than primary shopper-survey data, and estimates cover standalone AI platforms (excluding passive Google AI Overviews and marketplace shopping bots).
